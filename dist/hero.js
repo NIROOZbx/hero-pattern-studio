@@ -54,21 +54,21 @@
  board.addEventListener('pointerup',e=>{if(!start)return;const r=rect(start,point(e));if(r.w>.005&&r.h>.005)settings.masks.push(r);stopDrawing();syncLayer();requestRender()});
  board.addEventListener('pointercancel',stopDrawing);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawing)stopDrawing()});
- function pattern(transparent=true){
-  const W=state.w,H=state.h;const svg=generate(state,{transparent:true});const inner=svg.slice(svg.indexOf('>')+1,svg.lastIndexOf('</svg>'));
+ function pattern(transparent=true,o=state,config=settings){
+  const W=o.w,H=o.h;const svg=generate(o,{transparent:true});const inner=svg.slice(svg.indexOf('>')+1,svg.lastIndexOf('</svg>'));
   // Multiple exclusions are intersected, so overlapping protected rectangles never restore pixels.
-  const defs=settings.masks.map((r,i)=>'<clipPath id="protect'+i+'"><path clip-rule="evenodd" d="M0 0H'+W+'V'+H+'H0Z M'+r.x*W+' '+r.y*H+'h'+r.w*W+'v'+r.h*H+'h-'+r.w*W+'Z"/></clipPath>').join('');
-  const openings=settings.masks.map((_,i)=>'<g clip-path="url(#protect'+i+')">').join('');
-  const closing='</g>'.repeat(settings.masks.length);
-  const transform='translate('+W*(.5+settings.x/100)+' '+H*(.5+settings.y/100)+') rotate('+settings.rotation+') scale('+settings.zoom/100+') translate('+(-W/2)+' '+(-H/2)+')';
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs>'+defs+'</defs>'+(transparent?'':'<rect width="'+W+'" height="'+H+'" fill="'+state.bg+'"/>')+openings+'<g opacity="'+settings.opacity/100+'" transform="'+transform+'">'+inner+'</g>'+closing+'</svg>';
+  const defs=config.masks.map((r,i)=>'<clipPath id="protect'+i+'"><path clip-rule="evenodd" d="M0 0H'+W+'V'+H+'H0Z M'+r.x*W+' '+r.y*H+'h'+r.w*W+'v'+r.h*H+'h-'+r.w*W+'Z"/></clipPath>').join('');
+  const openings=config.masks.map((_,i)=>'<g clip-path="url(#protect'+i+')">').join('');
+  const closing='</g>'.repeat(config.masks.length);
+  const transform='translate('+W*(.5+config.x/100)+' '+H*(.5+config.y/100)+') rotate('+config.rotation+') scale('+config.zoom/100+') translate('+(-W/2)+' '+(-H/2)+')';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs>'+defs+'</defs>'+(transparent?'':'<rect width="'+W+'" height="'+H+'" fill="'+o.bg+'"/>')+openings+'<g opacity="'+config.opacity/100+'" transform="'+transform+'">'+inner+'</g>'+closing+'</svg>';
  }
  function render(){
   const active=mode==='upload',ready=active&&!!image;
   $('importBar').hidden=!active;$('importEmpty').hidden=!active||!!image;board.hidden=active&&!image;$('heroControls').hidden=!ready;$('removeHero').hidden=!image;preview.hidden=!ready;
   $('canvasKind').textContent=ready?'Image + SVG':active?'Import image':'SVG vector';$('exportNote').textContent=ready?'Export the pattern separately or save the combined hero as PNG.':'Exports include the pattern only, without preview text or guides.';
   board.classList.toggle('imported',ready);board.classList.toggle('pattern-behind',ready&&settings.layer==='behind');board.style.background=ready?state.bg:'';art.style.mixBlendMode=ready&&settings.layer==='over'?settings.blend:'normal';
-  if(!ready&&drawing)stopDrawing();
+  const old=board.querySelectorAll('.protected-guide');old.forEach(n=>n.remove());if(ready&&showGuides)for(const r of settings.masks){const box=document.createElement('div');box.className='protected-guide';box.setAttribute('aria-hidden','true');Object.assign(box.style,{left:r.x*100+'%',top:r.y*100+'%',width:r.w*100+'%',height:r.h*100+'%'});board.append(box)}if(!ready&&drawing)stopDrawing();
  }
  async function composite(c,transparent){
   const ctx=c.getContext('2d'),w=c.width,h=c.height;
@@ -79,6 +79,6 @@
    if(settings.layer==='behind'){ctx.drawImage(p,0,0,w,h);drawHero()}else{drawHero();ctx.globalCompositeOperation=settings.blend==='normal'?'source-over':settings.blend;ctx.drawImage(p,0,0,w,h);ctx.globalCompositeOperation='source-over'}
   }finally{URL.revokeObjectURL(url)}
  }
- window.heroStudio={get image(){return image},pattern,render,composite,reset(){settings=defaults();stopDrawing();syncLayer()}};
+ window.heroStudio={get image(){return image},get settings(){return JSON.parse(JSON.stringify(settings))},restore(config){settings={...defaults(),...config};stopDrawing();syncLayer()},addMasks(rects){settings.masks.push(...rects);stopDrawing();syncLayer();requestRender()},pattern,render,composite,reset(){settings=defaults();stopDrawing();syncLayer()}};
  syncLayer();render();
 })();

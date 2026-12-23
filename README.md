@@ -30,3 +30,11 @@ Import this repository, select the **Other** framework preset, leave the build c
 - `dist/style.css` — styling
 - `dist/patterns.js` — SVG pattern generation
 - `dist/app.js` — controls, previews and exports
+
+
+## Exploration workflow
+
+- Generate nine candidate compositions and lock colors, pattern type, seed, geometry, or placement while randomizing.
+- Save favorite settings locally and undo/redo edits during the session.
+- Paste/import a hero locally, extract its colors, compare original vs pattern, and suggest protected regions (heuristic; review manually).
+- Mix a second pattern, add SVG effects, and use motion with self-contained HTML or React/Framer component exports. Static SVG and PNG remain available; SVG filters may not be editable in Figma.
