@@ -7,6 +7,8 @@ A browser-based procedural pattern generator for hero backgrounds, brand visuals
 - 12 procedural SVG pattern generators with deterministic seeds.
 - Live hero preview and pattern-only mode.
 - Color, density, scale, direction and headline safe-area controls.
+- Organic frame, full-canvas, and side placements available for all 12 patterns.
+- Randomize the current pattern or shuffle across all pattern types.
 - SVG download and clipboard export; PNG export up to 3840 pixels on the long edge.
 - Optional transparent backgrounds.
 
