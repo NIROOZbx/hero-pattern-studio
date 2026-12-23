@@ -1,0 +1,49 @@
+const $=id=>document.getElementById(id);let state={...DEFAULT}, mode='hero',showGuides=false,scheduled=false;
+const palettes=[['#F4F2ED','#232723','#A6B98A'],['#141814','#C9DFC1','#739A65'],['#F0F2FA','#283E96','#8F9DEA'],['#F6EBDD','#A85734','#D8A67E'],['#25232D','#CBBDF8','#837ADB'],['#F5F5F5','#202020','#929292']];
+const slider=(id,label,min,max,unit)=>'<div class="slider-row"><div><label for="'+id+'">'+label+'</label><output id="'+id+'Value"></output></div><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="1" aria-label="'+label+'" data-unit="'+unit+'"></div>';
+$('sliders').innerHTML=slider('density','Density',5,100,'%')+slider('scale','Scale',5,100,'%')+slider('direction','Direction',0,360,'°');
+$('safe-slider').innerHTML=slider('safe','Headline safe area',0,75,'%');
+$('patterns').innerHTML=PATTERNS.map(([type,name])=>'<button class="pattern-card" data-type="'+type+'" aria-label="'+name+'"><div class="thumb" aria-hidden="true">'+generate({...DEFAULT,type,w:288,h:180,seed:42,safe:0},{thumb:true})+'</div><strong>'+name+'</strong></button>').join('');
+$('palettes').innerHTML=palettes.map((p,i)=>'<button class="palette" data-palette="'+i+'" title="'+['Studio','Forest','Cobalt','Clay','Lavender','Monochrome'][i]+'" aria-label="'+['Studio','Forest','Cobalt','Clay','Lavender','Monochrome'][i]+' palette">'+p.map(c=>'<span style="background:'+c+'"></span>').join('')+'</button>').join('');
+function setColors(){for(let key of ['bg','fg','accent']){$(key).value=state[key];$(key+'Hex').value=state[key].toUpperCase()}}
+function sync(){setColors();for(let key of ['density','scale','direction','safe']){$(key).value=state[key];$(key+'Value').textContent=state[key]+$(key).dataset.unit}$('seed').value=state.seed;$('alignment').value=state.alignment;$('size').value=state.w+','+state.h;$('transparent').checked=state.transparent}
+function render(){
+ scheduled=false;const p=PATTERNS.find(p=>p[0]===state.type);$('patternTitle').textContent=p[1];$('description').textContent=p[2];document.querySelectorAll('.pattern-card').forEach(b=>{b.classList.toggle('active',b.dataset.type===state.type);b.setAttribute('aria-pressed',b.dataset.type===state.type)});
+ $('art').innerHTML=generate(state);
+ const board=$('artboard');board.style.aspectRatio=state.w+'/'+state.h;board.classList.toggle('portrait',state.w/state.h<.8);
+ const rgb=state.bg.match(/\w\w/g).map(x=>parseInt(x,16));const light=(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2])>130;board.style.setProperty('--mock-ink',light?'#20241f':'#f5f5ee');board.style.setProperty('--mock-bg',state.bg);
+ $('mock').className='mock '+state.alignment;$('mock').hidden=mode==='pattern';
+ const guide=$('guide');guide.classList.toggle('show',showGuides);guide.style.left=state.alignment==='right'?(100-state.safe)+'%':'0';guide.style.top='0';guide.style.width=state.alignment==='center'?'100%':state.safe+'%';guide.style.height=state.alignment==='center'?state.safe+'%':'100%';
+ $('dimensions').textContent=state.w+' × '+state.h;
+}
+function requestRender(){if(!scheduled){scheduled=true;requestAnimationFrame(render)}}
+function change(key,value){state[key]=value;requestRender()}
+for(let key of ['density','scale','direction','safe'])$(key).addEventListener('input',e=>{change(key,+e.target.value);$(key+'Value').textContent=e.target.value+e.target.dataset.unit});
+for(let key of ['bg','fg','accent']){
+ $(key).addEventListener('input',e=>{change(key,e.target.value);$(key+'Hex').value=e.target.value.toUpperCase()});
+ $(key+'Hex').addEventListener('change',e=>{let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v)){change(key,v);$(key).value=v;e.target.value=v.toUpperCase()}else{e.target.value=state[key];toast('Enter a six-digit HEX color.')}});
+}
+$('patterns').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(b)change('type',b.dataset.type)});
+$('palettes').addEventListener('click',e=>{const b=e.target.closest('[data-palette]');if(b){[state.bg,state.fg,state.accent]=palettes[+b.dataset.palette];setColors();requestRender()}});
+$('seed').addEventListener('input',e=>{if(e.target.value!=='')change('seed',Math.min(999999999,Math.max(0,Math.floor(+e.target.value)||0)))});
+$('seed').addEventListener('change',()=>{$('seed').value=state.seed});
+function reseed(){change('seed',Math.floor(Math.random()*999999));$('seed').value=state.seed}
+$('shuffleSeed').onclick=reseed;$('random').onclick=()=>{state.seed=Math.floor(Math.random()*999999);state.density=Math.round(30+Math.random()*55);state.scale=Math.round(18+Math.random()*62);state.direction=Math.round(Math.random()*360);sync();requestRender()};
+$('reset').onclick=()=>{state={...DEFAULT,type:state.type};sync();requestRender();toast('Properties reset')};
+$('alignment').onchange=e=>change('alignment',e.target.value);$('size').onchange=e=>{[state.w,state.h]=e.target.value.split(',').map(Number);requestRender()};
+$('transparent').onchange=e=>state.transparent=e.target.checked;
+$('modes').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));requestRender()}};
+$('guides').onclick=()=>{showGuides=!showGuides;$('guides').classList.toggle('active',showGuides);$('guides').setAttribute('aria-pressed',showGuides);requestRender()};
+$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('artboardArea').requestFullscreen()}catch{toast('Fullscreen is not available here.')}};
+let toastTimer;function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300)}
+function fileName(ext){return 'hero-'+state.type+'-'+state.seed+'.'+ext}
+function saveBlob(blob,ext){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fileName(ext);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function downloadSvg(transparent=state.transparent){saveBlob(new Blob([generate(state,{transparent})],{type:'image/svg+xml;charset=utf-8'}),'svg');toast('SVG downloaded')}
+$('download').onclick=()=>downloadSvg();
+$('copy').onclick=async()=>{const svg=generate(state,{transparent:state.transparent});try{await navigator.clipboard.writeText(svg);toast('SVG copied to clipboard')}catch{const ta=document.createElement('textarea');ta.value=svg;document.body.append(ta);ta.select();const ok=document.execCommand('copy');ta.remove();toast(ok?'SVG copied to clipboard':'Clipboard unavailable. Download SVG instead.')}};
+$('export').onclick=()=>{$('exportTransparent').checked=state.transparent;$('exportDialog').showModal()};
+function formatChange(){$('resolutionLabel').hidden=$('format').value!=='png'}
+$('format').onchange=formatChange;formatChange();
+$('confirmExport').onclick=async()=>{const transparent=$('exportTransparent').checked;state.transparent=transparent;$('transparent').checked=transparent;if($('format').value==='svg'){downloadSvg(transparent);$('exportDialog').close();return}const button=$('confirmExport');button.disabled=true;button.textContent='Rendering PNG…';try{const svg=generate(state,{transparent}),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));const img=new Image();try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});const r=$('resolution').value,scale=r==='native'?1:r==='4k'?3840/Math.max(state.w,state.h):2;const c=document.createElement('canvas');c.width=Math.round(state.w*scale);c.height=Math.round(state.h*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG failed');saveBlob(blob,'png');toast('PNG downloaded · '+c.width+' × '+c.height);$('exportDialog').close()}finally{URL.revokeObjectURL(url)}}catch{toast('Could not export PNG. Try SVG or a smaller size.')}finally{button.disabled=false;button.innerHTML='Download file <span>↓</span>'}};
+$('exportDialog').addEventListener('click',e=>{if(e.target===$('exportDialog'))$('exportDialog').close()});
+sync();render();
