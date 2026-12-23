@@ -12,7 +12,7 @@ const PATTERNS=[
 ['warp','Warped grid','A structured grid distorted by a smooth mathematical field.'],
 ['orbit','Orbital geometry','Concentric and offset rings forming a striking optical rhythm.']
 ];
-const DEFAULT={type:'pixel',bg:'#F4F2ED',fg:'#232723',accent:'#A6B98A',density:58,scale:44,direction:0,seed:42,safe:40,placement:'auto',alignment:'left',w:1440,h:810,transparent:false};
+const DEFAULT={type:'pixel',bg:'#FFFFFF',fg:'#087FCE',accent:'#9ADDF5',density:58,scale:44,direction:0,seed:42,safe:40,placement:'wrap',alignment:'center',w:1440,h:810,transparent:false};
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 function rng(seed){let x=(seed|0)||1;return()=>{x=(x+0x6D2B79F5)|0;let t=Math.imul(x^(x>>>15),1|x);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296}}
 const f=n=>Number(n.toFixed(2));

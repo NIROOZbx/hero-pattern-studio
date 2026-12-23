@@ -1,17 +1,17 @@
 const $=id=>document.getElementById(id);let state={...DEFAULT}, mode='hero',showGuides=false,scheduled=false;
-const palettes=[['#F4F2ED','#232723','#A6B98A'],['#141814','#C9DFC1','#739A65'],['#F0F2FA','#283E96','#8F9DEA'],['#F6EBDD','#A85734','#D8A67E'],['#25232D','#CBBDF8','#837ADB'],['#F5F5F5','#202020','#929292'],['#FFFFFF','#00A7ED','#9ADDF5']];
+const palettes=[['#FFFFFF','#087FCE','#9ADDF5'],['#0C0D0C','#E4E4E4','#646464'],['#F6F5EE','#B88F42','#E8CF8C'],['#FFFAF6','#F26A22','#F5B58C'],['#F9F7FC','#5425B6','#CCB5FA'],['#F5F5F5','#202020','#929292'],['#F6FAF2','#438641','#BBDB92']];
 const slider=(id,label,min,max,unit)=>'<div class="slider-row"><div><label for="'+id+'">'+label+'</label><output id="'+id+'Value"></output></div><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="1" aria-label="'+label+'" data-unit="'+unit+'"></div>';
 $('sliders').innerHTML=slider('density','Density',5,100,'%')+slider('scale','Scale',5,100,'%')+slider('direction','Direction',0,360,'°');
 $('safe-slider').innerHTML=slider('safe','Headline safe area',0,75,'%');
 $('patterns').innerHTML=PATTERNS.map(([type,name])=>'<button class="pattern-card" data-type="'+type+'" aria-label="'+name+'"><div class="thumb" aria-hidden="true">'+generate({...DEFAULT,type,w:288,h:180,seed:42,safe:0},{thumb:true})+'</div><strong>'+name+'</strong></button>').join('');
-$('palettes').innerHTML=palettes.map((p,i)=>'<button class="palette" data-palette="'+i+'" title="'+['Studio','Forest','Cobalt','Clay','Lavender','Monochrome','Sky blue'][i]+'" aria-label="'+['Studio','Forest','Cobalt','Clay','Lavender','Monochrome','Sky blue'][i]+' palette">'+p.map(c=>'<span style="background:'+c+'"></span>').join('')+'</button>').join('');
+$('palettes').innerHTML=palettes.map((p,i)=>'<button class="palette" data-palette="'+i+'" title="'+['Sky blue','Technical dark','Sand','Orange','Violet','Monochrome','Leaf'][i]+'" aria-label="'+['Sky blue','Technical dark','Sand','Orange','Violet','Monochrome','Leaf'][i]+' palette">'+p.map(c=>'<span style="background:'+c+'"></span>').join('')+'</button>').join('');
 function setColors(){for(let key of ['bg','fg','accent']){$(key).value=state[key];$(key+'Hex').value=state[key].toUpperCase()}}
 function sync(){setColors();for(let key of ['density','scale','direction','safe']){$(key).value=state[key];$(key+'Value').textContent=state[key]+$(key).dataset.unit}$('seed').value=state.seed;$('alignment').value=state.alignment;$('placement').value=state.placement;$('size').value=state.w+','+state.h;$('transparent').checked=state.transparent}
 function render(){
  scheduled=false;const p=PATTERNS.find(p=>p[0]===state.type);$('patternTitle').textContent=p[1];$('description').textContent=p[2];document.querySelectorAll('.pattern-card').forEach(b=>{b.classList.toggle('active',b.dataset.type===state.type);b.setAttribute('aria-pressed',b.dataset.type===state.type)});
  $('art').innerHTML=generate(state);
  const board=$('artboard');board.style.aspectRatio=state.w+'/'+state.h;board.classList.toggle('portrait',state.w/state.h<.8);
- const rgb=state.bg.match(/\w\w/g).map(x=>parseInt(x,16));const light=(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2])>130;board.style.setProperty('--mock-ink',light?'#20241f':'#f5f5ee');board.style.setProperty('--mock-bg',state.bg);
+ const rgb=state.bg.match(/\w\w/g).map(x=>parseInt(x,16));const light=(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2])>130;board.style.setProperty('--mock-ink',light?'#161616':'#fafafa');board.style.setProperty('--mock-bg',state.bg);
  $('mock').className='mock '+state.alignment+(state.placement==='wrap'?' wrap-mode':'');$('mock').hidden=mode==='pattern';
  const guide=$('guide');guide.classList.toggle('show',showGuides);const place=state.placement==='auto'?({left:'right',right:'left',center:'bottom'}[state.alignment]):state.placement;
  guide.style.left='0';guide.style.top='0';guide.style.width='100%';guide.style.height='100%';guide.style.borderRadius='0';
